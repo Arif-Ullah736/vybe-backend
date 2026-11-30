@@ -1,17 +1,32 @@
-import http, { createServer } from "http"
-import express from express
-import { Server } from "socket.io"
-const app=express()
-const server = new createServer(app)
+const http = require("http");
+const express = require("express");
+const { Server } = require("socket.io");
 
-// create socket.io server
-const io = new Server(server,{
-    cors:{
-        origin:"https://localhost:173",
-        methods:["GET","POST"]
+const app = express();
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
+
+const userSocketMap = new Map();
+
+io.on("connection", (socket) => {
+  const userId = socket.handshake.query.userId;
+
+  if (userId) {
+    userSocketMap.set(userId, socket.id);
+  }
+
+  socket.on("disconnect", () => {
+    if (userId) {
+      userSocketMap.delete(userId);
     }
-})
+  });
+});
 
-const useSocketMap={}
-
-export {io,app,server}
+module.exports = { app, server, io, userSocketMap };
