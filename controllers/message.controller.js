@@ -11,7 +11,15 @@ exports.sendMessage = async (req, res) => {
 
     let image = req.file;
     if (image) {
-      image = await uploadImageToCloudinary(image.path, message);
+      const uploadResult = await uploadImageToCloudinary(
+        image.path,
+        "messages",
+      );
+      image = uploadResult.secure_url || uploadResult.url;
+
+      if (!image) {
+        throw new Error("Cloudinary did not return an image URL");
+      }
     }
 
     // Create message
@@ -35,8 +43,14 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    // Add message to conversation
-    conversation.messages.push(newMessage._id);
+    // Add message to an existing conversation
+    if (
+      conversation.messages.some(
+        (item) => item.toString() === newMessage._id.toString(),
+      ) === false
+    ) {
+      conversation.messages.push(newMessage._id);
+    }
     await conversation.save();
 
     return res.status(201).json({

@@ -1,5 +1,4 @@
 const express = require("express");
-const app = express();
 
 const database = require("./config/database");
 const cookieParser = require("cookie-parser");
@@ -13,6 +12,7 @@ const postRoutes = require("./routes/post.routes");
 const loopRoutes = require("./routes/loop.routes");
 const storyRoutes = require("./routes/story.routes");
 const messageRoutes = require("./routes/message.routes");
+const { app, server } = require("./socket");
 
 dotenv.config();
 
@@ -51,6 +51,6 @@ app.get("/", (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`App is running at ${PORT}`);
 });
