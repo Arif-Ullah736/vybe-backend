@@ -20,8 +20,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon index.js",
-    "start": "node index.js"
+    "dev": "node init && nodemon index.js",
+    "start": "node init && node index.js"
   },
   "repository": {
     "type": "git",
