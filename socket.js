@@ -22,12 +22,13 @@ io.on("connection", (socket) => {
     userSocketMap.set(userId, socket.id);
   }
 
-  io.emit("getOnlineUsers", Object.keys(userSocketMap));
+  io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
 
   socket.on("disconnect", () => {
-    if (userId) {
+    if (userId && userSocketMap.get(userId) === socket.id) {
       userSocketMap.delete(userId);
     }
+    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
   });
 });
 
