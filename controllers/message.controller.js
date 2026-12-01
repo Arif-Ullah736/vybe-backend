@@ -104,7 +104,7 @@ exports.getChatUsers = async (req, res) => {
     const conversations = await Conversation.find({
       participants: userId,
     })
-      .populate("participants", "username profilePic email")
+      .populate("participants", "name userName profileImage email")
       .sort({ updatedAt: -1 });
 
     const users = conversations.map((conversation) =>
