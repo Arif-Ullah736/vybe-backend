@@ -22,6 +22,8 @@ io.on("connection", (socket) => {
     userSocketMap.set(userId, socket.id);
   }
 
+  io.emit("getOnlineUsers", Object.keys(userSocketMap));
+
   socket.on("disconnect", () => {
     if (userId) {
       userSocketMap.delete(userId);
