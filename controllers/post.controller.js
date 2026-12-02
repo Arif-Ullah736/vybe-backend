@@ -1,6 +1,7 @@
 const Post = require("../models/post.model");
 const User = require("../models/user.model");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { io } = require("../socket");
 
 exports.uploadPost = async (req, res) => {
   try {
@@ -147,7 +148,9 @@ exports.likePost = async (req, res) => {
       post.likes = [];
     }
 
-    const alreadyLiked = post.likes.includes(userId);
+    const alreadyLiked = post.likes.some(
+      (id) => id.toString() === userId.toString(),
+    );
 
     if (alreadyLiked) {
       // Unlike
@@ -155,6 +158,14 @@ exports.likePost = async (req, res) => {
 
       await post.save();
       await post.populate("author", "name userName email profileImage");
+
+      const likes = post.likes.map((id) => id.toString());
+      io.emit("postLiked", {
+        postId: post._id.toString(),
+        likes,
+        likedBy: userId.toString(),
+        liked: false,
+      });
 
       return res.status(200).json({
         success: true,
@@ -168,6 +179,14 @@ exports.likePost = async (req, res) => {
 
     await post.save();
     await post.populate("author", "name userName email profileImage");
+
+    const likes = post.likes.map((id) => id.toString());
+    io.emit("postLiked", {
+      postId: post._id.toString(),
+      likes,
+      likedBy: userId.toString(),
+      liked: true,
+    });
 
     res.status(200).json({
       success: true,
@@ -217,6 +236,11 @@ exports.addComment = async (req, res) => {
     // Populate both post author and all comment authors
     await post.populate("author", "name userName email profileImage");
     await post.populate("comments.author", "name userName email profileImage");
+
+    io.emit("postCommented", {
+      postId: post._id.toString(),
+      comments: post.comments,
+    });
 
     res.status(201).json({
       success: true,

@@ -1,6 +1,7 @@
 const Loop = require("../models/loop.model");
 const User = require("../models/user.model");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { io } = require("../socket");
 
 exports.uploadLoop = async (req, res) => {
   try {
@@ -109,7 +110,9 @@ exports.likeLoop = async (req, res) => {
       });
     }
 
-    const alreadyLiked = loop.likes.includes(userId);
+    const alreadyLiked = loop.likes.some(
+      (id) => id.toString() === userId.toString(),
+    );
 
     if (alreadyLiked) {
       // Unlike
@@ -117,10 +120,19 @@ exports.likeLoop = async (req, res) => {
 
       await loop.save();
 
+      const likes = loop.likes.map((id) => id.toString());
+      io.emit("loopLiked", {
+        loopId: loop._id.toString(),
+        likes,
+        likedBy: userId.toString(),
+        liked: false,
+      });
+
       return res.status(200).json({
         success: true,
         message: "Loop unliked",
         likesCount: loop.likes.length,
+        data: loop,
       });
     }
 
@@ -131,10 +143,19 @@ exports.likeLoop = async (req, res) => {
     await loop.populate("author", "name userName email profileImage");
     await loop.populate("comments.author");
 
+    const likes = loop.likes.map((id) => id.toString());
+    io.emit("loopLiked", {
+      loopId: loop._id.toString(),
+      likes,
+      likedBy: userId.toString(),
+      liked: true,
+    });
+
     return res.status(200).json({
       success: true,
       message: "Loop liked",
       likesCount: loop.likes.length,
+      data: loop,
     });
   } catch (error) {
     return res.status(500).json({
@@ -176,7 +197,12 @@ exports.addLoopComment = async (req, res) => {
 
     await loop.save();
 
-    await loop.populate("comments.author", "name email profileImage");
+    await loop.populate("comments.author", "name userName email profileImage");
+
+    io.emit("loopCommented", {
+      loopId: loop._id.toString(),
+      comments: loop.comments,
+    });
 
     return res.status(201).json({
       success: true,
