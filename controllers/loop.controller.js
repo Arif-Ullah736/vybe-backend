@@ -1,6 +1,7 @@
 const Loop = require("../models/loop.model");
 const User = require("../models/user.model");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { createNotification } = require("../utils/notification");
 const { io } = require("../socket");
 
 exports.uploadLoop = async (req, res) => {
@@ -140,6 +141,12 @@ exports.likeLoop = async (req, res) => {
     loop.likes.push(userId);
 
     await loop.save();
+    await createNotification({
+      recipient: loop.author,
+      sender: userId,
+      type: "like",
+      loop: loop._id,
+    });
     await loop.populate("author", "name userName email profileImage");
     await loop.populate("comments.author");
 
@@ -196,6 +203,12 @@ exports.addLoopComment = async (req, res) => {
     loop.comments.push(comment);
 
     await loop.save();
+    await createNotification({
+      recipient: loop.author,
+      sender: userId,
+      type: "comment",
+      loop: loop._id,
+    });
 
     await loop.populate("comments.author", "name userName email profileImage");
 

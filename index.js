@@ -12,6 +12,7 @@ const postRoutes = require("./routes/post.routes");
 const loopRoutes = require("./routes/loop.routes");
 const storyRoutes = require("./routes/story.routes");
 const messageRoutes = require("./routes/message.routes");
+const notificationRoutes = require("./routes/notification.routes");
 const { app, server } = require("./socket");
 
 dotenv.config();
@@ -43,6 +44,7 @@ app.use("/api/v1/post", postRoutes);
 app.use("/api/v1/loop", loopRoutes);
 app.use("/api/v1/story", storyRoutes);
 app.use("/api/v1/message", messageRoutes);
+app.use("/api/v1/notification", notificationRoutes);
 
 app.get("/", (req, res) => {
   return res.json({

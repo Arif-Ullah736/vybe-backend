@@ -1,6 +1,7 @@
 const Post = require("../models/post.model");
 const User = require("../models/user.model");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { createNotification } = require("../utils/notification");
 const { io } = require("../socket");
 
 exports.uploadPost = async (req, res) => {
@@ -178,6 +179,12 @@ exports.likePost = async (req, res) => {
     post.likes.push(userId);
 
     await post.save();
+    await createNotification({
+      recipient: post.author,
+      sender: userId,
+      type: "like",
+      post: post._id,
+    });
     await post.populate("author", "name userName email profileImage");
 
     const likes = post.likes.map((id) => id.toString());
@@ -232,6 +239,12 @@ exports.addComment = async (req, res) => {
     post.comments.push(comment);
 
     await post.save();
+    await createNotification({
+      recipient: post.author,
+      sender: userId,
+      type: "comment",
+      post: post._id,
+    });
 
     // Populate both post author and all comment authors
     await post.populate("author", "name userName email profileImage");

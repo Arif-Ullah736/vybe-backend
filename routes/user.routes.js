@@ -16,6 +16,7 @@ router.post(
 
 router.get("/getUser", auth, userController.getUser);
 router.get("/suggestedUsers", auth, userController.suggestedUsers);
+router.get("/search", auth, userController.searchUsers);
 router.get("/getProfile/:userName", auth, userController.getProfile);
 router.get("/follow/:targetUserId", auth, userController.follow);
 

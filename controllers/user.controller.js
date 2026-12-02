@@ -1,6 +1,7 @@
 const User = require("../models/user.model");
 const upload = require("../utils/imageUploader");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { createNotification } = require("../utils/notification");
 
 exports.getUser = async (req, res) => {
   try {
@@ -53,6 +54,66 @@ exports.suggestedUsers = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "something went wrong while fetching users",
+    });
+  }
+};
+
+exports.searchUsers = async (req, res) => {
+  try {
+    const currentUserId = req.user._id || req.user.id;
+    const query = req.query.query ?? req.query.q ?? "";
+
+    if (typeof query !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Search query must be a string",
+      });
+    }
+
+    const searchTerm = query.trim();
+
+    if (searchTerm.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search query must be 100 characters or fewer",
+      });
+    }
+
+    if (!searchTerm) {
+      return res.status(200).json({
+        success: true,
+        message: "No search query provided",
+        data: [],
+      });
+    }
+
+    const escapedSearchTerm = searchTerm.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    const users = await User.find({
+      _id: { $ne: currentUserId },
+      $or: [
+        { name: { $regex: escapedSearchTerm, $options: "i" } },
+        { userName: { $regex: escapedSearchTerm, $options: "i" } },
+      ],
+    })
+      .select("name userName profileImage bio")
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Users searched successfully",
+      data: users,
+    });
+  } catch (error) {
+    console.error("Search users error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while searching users",
     });
   }
 };
@@ -223,6 +284,11 @@ exports.follow = async (req, res) => {
 
       await currentUser.save();
       await targetUser.save();
+      await createNotification({
+        recipient: targetUserId,
+        sender: currentUserId,
+        type: "follow",
+      });
 
       return res.status(200).json({
         success: true,
