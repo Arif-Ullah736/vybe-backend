@@ -94,10 +94,11 @@ exports.getAllPosts = async (req, res) => {
     // =========================
     // 1. Fetch all posts
     // =========================
-    const posts = await Post.find()
+    const fetchedPosts = await Post.find()
       .populate("author", "name userName email profileImage")
       .populate("comments.author", "name userName email profileImage")
       .sort({ createdAt: -1 }); // newest first
+    const posts = fetchedPosts.filter((post) => post.author);
 
     // =========================
     // 2. Check if posts exist

@@ -9,7 +9,7 @@ exports.getUser = async (req, res) => {
     console.log("user id ", userId);
 
     const user = await User.findById(userId).populate(
-      "posts loop posts.author posts.comments saved saved.author",
+      "posts loop posts.author posts.comments saved saved.author story",
     );
     if (!user) {
       return res.status(404).json({

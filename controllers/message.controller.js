@@ -1,6 +1,7 @@
 const Message = require("../models/message.model");
 const Conversation = require("../models/conversation.model");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
+const { io, userSocketMap } = require("../socket");
 
 exports.sendMessage = async (req, res) => {
   try {
@@ -52,6 +53,11 @@ exports.sendMessage = async (req, res) => {
       conversation.messages.push(newMessage._id);
     }
     await conversation.save();
+
+    const receiverSocketId = userSocketMap.get(receiver.toString());
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("newMessage", newMessage);
+    }
 
     return res.status(201).json({
       success: true,
